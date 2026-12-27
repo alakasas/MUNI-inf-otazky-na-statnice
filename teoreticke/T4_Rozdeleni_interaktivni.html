@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rozdělení náhodných veličin — T4</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea'] },
+  startup: { typeset: false }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0f13; --surface:#16161d; --surface2:#1e1e28; --border:#2a2a38;
+  --accent:#7c6af7; --accent2:#f76a8f; --accent3:#6af7c8;
+  --text:#e8e6f0; --text-dim:#8888aa;
+  --pmf:#7c6af7; --cdf:#f76a8f;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Crimson Pro',Georgia,serif;font-size:17px;line-height:1.6;min-height:100vh;}
+
+header{padding:2rem 2rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:1.5rem;flex-wrap:wrap;}
+header h1{font-size:1.5rem;font-weight:300;letter-spacing:.04em;color:var(--text-dim);}
+header h1 span{color:var(--text);font-weight:600;}
+.tag{font-family:'JetBrains Mono',monospace;font-size:.7rem;padding:.2em .6em;border-radius:3px;background:var(--surface2);color:var(--accent);border:1px solid var(--border);}
+
+.tabs{display:flex;padding:0 2rem;border-bottom:1px solid var(--border);overflow-x:auto;background:var(--surface);scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{padding:.8rem 1.2rem;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--text-dim);border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s;user-select:none;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-type{font-size:.6rem;color:var(--text-dim);margin-left:.3em;opacity:.7;}
+.tab.active .tab-type{color:var(--accent);}
+
+.main{display:flex;flex-direction:row;min-height:calc(100vh - 115px);overflow:hidden;}
+
+.panel-left{width:450px;min-width:180px;max-width:65vw;flex-shrink:0;padding:1.6rem 1.5rem;display:flex;flex-direction:column;gap:1.2rem;background:var(--surface);overflow-y:auto;}
+
+.divider{width:5px;flex-shrink:0;background:var(--border);cursor:col-resize;position:relative;transition:background .15s;user-select:none;touch-action:none;}
+.divider:hover,.divider.dragging{background:var(--accent);}
+.divider::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:3px;height:32px;border-radius:2px;background:rgba(255,255,255,0.15);}
+.divider:hover::after,.divider.dragging::after{background:rgba(255,255,255,0.4);}
+.dist-name{font-size:1.5rem;font-weight:600;line-height:1.2;}
+.dist-notation{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--accent);margin:.2rem 0 .5rem;}
+.dist-intuition{font-size:.92rem;color:var(--text-dim);font-style:italic;line-height:1.5;padding-bottom:.9rem;border-bottom:1px solid var(--border);}
+
+.formula-block{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.8rem 1rem;margin-bottom:.5rem;}
+.formula-label{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text-dim);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.4rem;}
+.formula-math{color:var(--accent3);font-size:.95rem;line-height:1.8;}
+.formula-math .MathJax{color:var(--accent3) !important;}
+
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.65rem .85rem;}
+.stat-label{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--text-dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.25rem;}
+.stat-value{font-size:1.05rem;font-weight:600;color:var(--accent2);font-family:'JetBrains Mono',monospace;}
+.stat-formula{font-size:1.1rem;color:var(--text-dim);margin-top:.1rem;}
+.stat-formula .MathJax{font-size:.85em !important;}
+
+.params-section{border-top:1px solid var(--border);padding-top:.9rem;}
+.params-title{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text-dim);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.7rem;}
+.param-row{margin-bottom:.9rem;}
+.param-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.25rem;}
+.param-name{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--text);}
+.param-val{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--accent);font-weight:500;}
+.param-desc{font-size:.8rem;color:var(--text-dim);margin-bottom:.35rem;}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;transition:transform .1s;}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3);}
+
+.query-section{border-top:1px solid var(--border);padding-top:.9rem;}
+.query-row{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem;}
+.query-label{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text-dim);min-width:28px;}
+input[type=number]{background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.8rem;padding:.3rem .55rem;width:90px;outline:none;transition:border-color .15s;}
+input[type=number]:focus{border-color:var(--accent);}
+.query-results{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
+.query-result{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:.5rem .7rem;}
+.query-result-label{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;}
+.query-result-val{font-family:'JetBrains Mono',monospace;font-size:.92rem;font-weight:500;margin-top:.15rem;}
+.val-pmf{color:var(--pmf);} .val-cdf{color:var(--cdf);}
+
+.panel-right{flex:1 1 0;min-width:200px;padding:1.6rem 1.8rem;display:flex;flex-direction:column;gap:1.6rem;overflow-y:auto;}
+.chart-wrapper{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.1rem 1.3rem;}
+.chart-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.8rem;}
+.chart-title{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text-dim);letter-spacing:.06em;text-transform:uppercase;}
+.chart-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+.chart-subtitle{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text-dim);opacity:.6;}
+.svg-chart{width:100%;height:220px;display:block;}
+
+@media(max-width:860px){.main{flex-direction:column;}.divider{width:100%;height:5px;cursor:row-resize;}.panel-left{width:100% !important;max-width:100%;min-width:0;}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>T4 — <span>Rozdělení náhodných veličin</span></h1>
+  <span class="tag">interaktivní průzkumník</span>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="main">
+  <div class="panel-left" id="panel-left"></div>
+  <div class="divider" id="divider"></div>
+  <div class="panel-right" id="panel-right">
+    <div class="chart-wrapper">
+      <div class="chart-header">
+        <span class="chart-title"><span class="chart-dot" style="background:var(--pmf)"></span><span id="pmf-title">Pravděpodobnostní funkce</span></span>
+        <span class="chart-subtitle" id="pmf-subtitle"></span>
+      </div>
+      <svg id="svg-pmf" class="svg-chart"></svg>
+    </div>
+    <div class="chart-wrapper">
+      <div class="chart-header">
+        <span class="chart-title"><span class="chart-dot" style="background:var(--cdf)"></span>Distribuční funkce</span>
+        <span class="chart-subtitle" id="cdf-subtitle">F(x) = P(X ≤ x)</span>
+      </div>
+      <svg id="svg-cdf" class="svg-chart"></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Math helpers ──────────────────────────────────────────────────────────────
+function factorial(n){if(n<=1)return 1;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+function binom(n,k){if(k<0||k>n)return 0;if(k===0||k===n)return 1;k=Math.min(k,n-k);let r=1;for(let i=0;i<k;i++)r=r*(n-i)/(i+1);return r;}
+function gammaLn(z){
+  const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z<0.5)return Math.log(Math.PI)-Math.log(Math.sin(Math.PI*z))-gammaLn(1-z);
+  z-=1;let x=c[0];for(let i=1;i<g+2;i++)x+=c[i]/(z+i);
+  const t=z+g+0.5;return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+}
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return x>=0?y:-y;}
+function normalCDF(x,mu,sigma){return 0.5*(1+erf((x-mu)/(sigma*Math.sqrt(2))));}
+function normalPDF(x,mu,sigma){return Math.exp(-0.5*((x-mu)/sigma)**2)/(sigma*Math.sqrt(2*Math.PI));}
+
+// Zipf harmonic number H(n,s)
+function zipfH(n,s){let h=0;for(let k=1;k<=n;k++)h+=Math.pow(k,-s);return h;}
+
+// ── Distributions ─────────────────────────────────────────────────────────────
+const DISTS = [
+  {
+    id:'binom', name:'Binomické', notation:'X \\sim \\mathrm{Bi}(n,\\,p)', type:'discrete',
+    intuition:'Počet úspěchů v n nezávislých pokusech, každý se stejnou pravděpodobností úspěchu p.',
+    formulaPMF:'$$P(X = k) = \\binom{n}{k}\\, p^k\\,(1-p)^{n-k}, \\quad k \\in \\{0,\\ldots,n\\}$$',
+    formulaCDF:'$$F(x) = \\sum_{k=0}^{\\lfloor x \\rfloor} \\binom{n}{k}\\,p^k\\,(1-p)^{n-k}$$',
+    EX_formula:'$$\\mathrm{E}[X] = n \\cdot p$$', VarX_formula:'$$\\mathrm{Var}[X] = n \\cdot p \\cdot (1-p)$$',
+    EX:(p)=>(p.n*p.p).toFixed(4), VarX:(p)=>(p.n*p.p*(1-p.p)).toFixed(4),
+    params:[
+      {key:'n',label:'n',desc:'Počet pokusů',min:1,max:40,step:1,def:10},
+      {key:'p',label:'p',desc:'Pravděpodobnost úspěchu',min:0.01,max:0.99,step:0.01,def:0.4}
+    ],
+    xs:(p)=>{const a=[];for(let k=0;k<=p.n;k++)a.push(k);return a;},
+    pmf:(x,p)=>binom(p.n,x)*Math.pow(p.p,x)*Math.pow(1-p.p,p.n-x),
+    cdf:(x,p)=>{let s=0;for(let k=0;k<=Math.floor(x);k++)s+=binom(p.n,k)*Math.pow(p.p,k)*Math.pow(1-p.p,p.n-k);return Math.min(s,1);}
+  },
+  {
+    id:'poisson', name:'Poissonovo', notation:'X \\sim \\mathrm{Po}(\\lambda)', type:'discrete',
+    intuition:'Počet výskytů jevu v pevném intervalu. Jevy nastávají nezávisle s konstantní průměrnou intenzitou λ.',
+    formulaPMF:'$$P(X = k) = \\frac{e^{-\\lambda}\\,\\lambda^k}{k!}, \\quad k \\in \\{0, 1, 2, \\ldots\\}$$',
+    formulaCDF:'$$F(x) = e^{-\\lambda} \\sum_{k=0}^{\\lfloor x \\rfloor} \\frac{\\lambda^k}{k!}$$',
+    EX_formula:'$$\\mathrm{E}[X] = \\lambda$$', VarX_formula:'$$\\mathrm{Var}[X] = \\lambda$$',
+    EX:(p)=>p.lambda.toFixed(4), VarX:(p)=>p.lambda.toFixed(4),
+    params:[{key:'lambda',label:'λ',desc:'Průměrný počet jevů (intenzita)',min:0.1,max:15,step:0.1,def:3}],
+    xs:(p)=>{const a=[];const mx=Math.max(20,Math.ceil(p.lambda*3+5));for(let k=0;k<=mx;k++)a.push(k);return a;},
+    pmf:(x,p)=>Math.exp(-p.lambda)*Math.pow(p.lambda,x)/factorial(x),
+    cdf:(x,p)=>{let s=0;for(let k=0;k<=Math.floor(x);k++)s+=Math.exp(-p.lambda)*Math.pow(p.lambda,k)/factorial(k);return Math.min(s,1);}
+  },
+  {
+    id:'geometric', name:'Geometrické', notation:'X \\sim \\mathrm{Ge}(p)', type:'discrete',
+    intuition:'Počet neúspěchů před prvním úspěchem. Jediné diskrétní rozdělení bez paměti.',
+    formulaPMF:'$$P(X = k) = p\\,(1-p)^k, \\quad k \\in \\{0, 1, 2, \\ldots\\}$$',
+    formulaCDF:'$$F(x) = 1 - (1-p)^{\\lfloor x \\rfloor + 1}$$',
+    EX_formula:'$$\\mathrm{E}[X] = \\dfrac{1-p}{p}$$', VarX_formula:'$$\\mathrm{Var}[X] = \\dfrac{1-p}{p^2}$$',
+    EX:(p)=>((1-p.p)/p.p).toFixed(4), VarX:(p)=>((1-p.p)/(p.p*p.p)).toFixed(4),
+    params:[{key:'p',label:'p',desc:'Pravděpodobnost úspěchu',min:0.01,max:0.99,step:0.01,def:0.3}],
+    xs:(p)=>{const a=[];const mx=Math.ceil(3/p.p);for(let k=0;k<=mx;k++)a.push(k);return a;},
+    pmf:(x,p)=>p.p*Math.pow(1-p.p,x),
+    cdf:(x,p)=>1-Math.pow(1-p.p,Math.floor(x)+1)
+  },
+  {
+    id:'bernoulli', name:'Alternativní', notation:'X \\sim \\mathrm{Bernoulli}(p)', type:'discrete',
+    intuition:'Jeden pokus: úspěch (1) s pravděpodobností p, neúspěch (0) s pravděpodobností 1−p. Speciální případ Bi(1, p).',
+    formulaPMF:'$$P(X=x) = p^x(1-p)^{1-x},\\quad x\\in\\{0,1\\}$$',
+    formulaCDF:'$$F(x) = \\begin{cases}0 & x<0\\\\1-p & 0\\le x<1\\\\1 & x\\ge1\\end{cases}$$',
+    EX_formula:'$$\\mathrm{E}[X] = p$$', VarX_formula:'$$\\mathrm{Var}[X] = p(1-p)$$',
+    EX:(p)=>p.p.toFixed(4), VarX:(p)=>(p.p*(1-p.p)).toFixed(4),
+    params:[{key:'p',label:'p',desc:'Pravděpodobnost úspěchu',min:0.01,max:0.99,step:0.01,def:0.6}],
+    xs:()=>[0,1],
+    pmf:(x,p)=>x===1?p.p:(x===0?1-p.p:0),
+    cdf:(x,p)=>x<0?0:(x<1?1-p.p:1)
+  },
+  {
+    id:'uniform_d', name:'Rovnoměrné diskrétní', notation:'X \\sim \\mathrm{Ro}(\\{1,\\ldots,n\\})', type:'discrete',
+    intuition:'Všechny hodnoty jsou stejně pravděpodobné. Klasický příklad: hod n-stěnnou kostkou.',
+    formulaPMF:'$$P(X = k) = \\frac{1}{n}, \\quad k \\in \\{1, 2, \\ldots, n\\}$$',
+    formulaCDF:'$$F(x) = \\frac{\\lfloor x \\rfloor}{n}, \\quad x \\in [1,\\,n]$$',
+    EX_formula:'$$\\mathrm{E}[X] = \\dfrac{n+1}{2}$$', VarX_formula:'$$\\mathrm{Var}[X] = \\dfrac{n^2-1}{12}$$',
+    EX:(p)=>((p.n+1)/2).toFixed(4), VarX:(p)=>((p.n*p.n-1)/12).toFixed(4),
+    params:[{key:'n',label:'n',desc:'Počet hodnot',min:2,max:20,step:1,def:6}],
+    xs:(p)=>{const a=[];for(let k=1;k<=p.n;k++)a.push(k);return a;},
+    pmf:(x,p)=>(x>=1&&x<=p.n&&Number.isInteger(x))?1/p.n:0,
+    cdf:(x,p)=>x<1?0:(x>=p.n?1:Math.floor(x)/p.n)
+  },
+  {
+    id:'zipf', name:'Zipfovo', notation:'X \\sim \\mathrm{Zipf}(s,\\,N)', type:'discrete',
+    intuition:'Četnost k-tého nejčastějšího prvku je úměrná 1/k^s. Popisuje přirozené jazyky, popularitu webů, velikosti měst, citace v odborných textech.',
+    formulaPMF:'$$P(X = k) = \\frac{k^{-s}}{H(N,s)}, \\quad k \\in \\{1,\\ldots,N\\}$$\n\nkde $H(N,s) = \\sum_{j=1}^{N} j^{-s}$ je harmonické číslo',
+    formulaCDF:'$$F(x) = \\frac{1}{H(N,s)} \\sum_{k=1}^{\\lfloor x \\rfloor} k^{-s}$$',
+    EX_formula:'$$\\mathrm{E}[X] = \\dfrac{H(N,\\,s-1)}{H(N,\\,s)}$$', VarX_formula:'$$\\mathrm{Var}[X] = \\dfrac{H(N,\\,s-2)}{H(N,\\,s)} - \\mathrm{E}[X]^2$$',
+    EX:(p)=>{const h=zipfH(p.N,p.s),h1=zipfH(p.N,p.s-1);return(h1/h).toFixed(4);},
+    VarX:(p)=>{const h=zipfH(p.N,p.s),h1=zipfH(p.N,p.s-1),h2=zipfH(p.N,p.s-2);const ex=h1/h;return Math.max(0,h2/h-ex*ex).toFixed(4);},
+    params:[
+      {key:'s',label:'s',desc:'Exponent (strmost poklesu)',min:0.5,max:4,step:0.1,def:1.5},
+      {key:'N',label:'N',desc:'Rozsah hodnot',min:5,max:50,step:1,def:20}
+    ],
+    xs:(p)=>{const a=[];for(let k=1;k<=p.N;k++)a.push(k);return a;},
+    pmf:(x,p)=>{if(x<1||x>p.N||!Number.isInteger(x))return 0;return Math.pow(x,-p.s)/zipfH(p.N,p.s);},
+    cdf:(x,p)=>{let s=0;const h=zipfH(p.N,p.s);for(let k=1;k<=Math.floor(x);k++)s+=Math.pow(k,-p.s)/h;return Math.min(s,1);}
+  },
+  {
+    id:'normal', name:'Normální', notation:'X \\sim N(\\mu,\\,\\sigma^2)', type:'continuous',
+    intuition:'Součet mnoha malých nezávislých vlivů (CLV). Nejdůležitější rozdělení — "norma" přírody, proto Gaussovo / normální.',
+    formulaPMF:'$$f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}}\\,\\exp\\!\\left(-\\frac{(x-\\mu)^2}{2\\sigma^2}\\right), \\quad x\\in\\mathbb{R}$$',
+    formulaCDF:'$$F(x) = \\Phi\\!\\left(\\frac{x-\\mu}{\\sigma}\\right) = \\frac{1}{2}\\left[1 + \\operatorname{erf}\\!\\left(\\frac{x-\\mu}{\\sigma\\sqrt{2}}\\right)\\right]$$',
+    EX_formula:'$$\\mathrm{E}[X] = \\mu$$', VarX_formula:'$$\\mathrm{Var}[X] = \\sigma^2$$',
+    EX:(p)=>p.mu.toFixed(4), VarX:(p)=>(p.sigma*p.sigma).toFixed(4),
+    params:[
+      {key:'mu',label:'μ',desc:'Střední hodnota',min:-5,max:5,step:0.1,def:0},
+      {key:'sigma',label:'σ',desc:'Směrodatná odchylka',min:0.1,max:4,step:0.1,def:1}
+    ],
+    xs:(p)=>{const a=[];const mn=p.mu-4*p.sigma,mx=p.mu+4*p.sigma,st=p.sigma/25;for(let x=mn;x<=mx+1e-9;x+=st)a.push(parseFloat(x.toFixed(6)));return a;},
+    pmf:(x,p)=>normalPDF(x,p.mu,p.sigma),
+    cdf:(x,p)=>normalCDF(x,p.mu,p.sigma)
+  },
+  {
+    id:'exponential', name:'Exponenciální', notation:'X \\sim \\mathrm{Exp}(\\lambda)', type:'continuous',
+    intuition:'Čekací doba na první výskyt Poissonova jevu. Jediné spojité rozdělení bez paměti: P(X > s+t | X > s) = P(X > t).',
+    formulaPMF:'$$f(x) = \\lambda\\,e^{-\\lambda x},\\quad x > 0$$',
+    formulaCDF:'$$F(x) = 1 - e^{-\\lambda x},\\quad x > 0$$',
+    EX_formula:'$$\\mathrm{E}[X] = \\dfrac{1}{\\lambda}$$', VarX_formula:'$$\\mathrm{Var}[X] = \\dfrac{1}{\\lambda^2}$$',
+    EX:(p)=>(1/p.lambda).toFixed(4), VarX:(p)=>(1/(p.lambda*p.lambda)).toFixed(4),
+    params:[{key:'lambda',label:'λ',desc:'Intenzita (rychlost)',min:0.1,max:5,step:0.1,def:1}],
+    xs:(p)=>{const a=[];const mx=6/p.lambda,st=mx/120;for(let x=0;x<=mx+1e-9;x+=st)a.push(parseFloat(x.toFixed(6)));return a;},
+    pmf:(x,p)=>x<=0?0:p.lambda*Math.exp(-p.lambda*x),
+    cdf:(x,p)=>x<=0?0:1-Math.exp(-p.lambda*x)
+  },
+  {
+    id:'gamma', name:'Gamma', notation:'X \\sim \\Gamma(\\alpha,\\,\\beta)', type:'continuous',
+    intuition:'Čekací doba na α-tý výskyt Poissonova jevu. Zobecnění exponenciálního (α=1). Parametr α určuje tvar, β měřítko.',
+    formulaPMF:'$$f(x) = \\frac{\\beta^\\alpha}{\\Gamma(\\alpha)}\\,x^{\\alpha-1}\\,e^{-\\beta x},\\quad x>0$$',
+    formulaCDF:'$$F(x) = \\frac{\\gamma(\\alpha,\\,\\beta x)}{\\Gamma(\\alpha)}$$\n\nkde $\\gamma$ je dolní nekompletní gamma funkce',
+    EX_formula:'$$\\mathrm{E}[X] = \\dfrac{\\alpha}{\\beta}$$', VarX_formula:'$$\\mathrm{Var}[X] = \\dfrac{\\alpha}{\\beta^2}$$',
+    EX:(p)=>(p.alpha/p.beta).toFixed(4), VarX:(p)=>(p.alpha/(p.beta*p.beta)).toFixed(4),
+    params:[
+      {key:'alpha',label:'α',desc:'Tvarový parametr',min:0.5,max:10,step:0.5,def:2},
+      {key:'beta',label:'β',desc:'Měřítkový parametr (1/scale)',min:0.1,max:5,step:0.1,def:1}
+    ],
+    xs:(p)=>{const mx=(p.alpha/p.beta)*5,st=mx/120;const a=[];for(let x=0.001;x<=mx+1e-9;x+=st)a.push(parseFloat(x.toFixed(6)));return a;},
+    pmf:(x,p)=>{if(x<=0)return 0;return Math.exp(p.alpha*Math.log(p.beta)-gammaLn(p.alpha)+(p.alpha-1)*Math.log(x)-p.beta*x);},
+    cdf:(x,p)=>{
+      if(x<=0)return 0;
+      const a=p.alpha,bx=p.beta*x;
+      let sum=0,term=1/a;sum=term;
+      for(let i=1;i<300;i++){term*=bx/(a+i);sum+=term;if(Math.abs(term)<1e-12)break;}
+      return Math.min(1,Math.exp(-bx+a*Math.log(bx)-gammaLn(a))*sum);
+    }
+  }
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let cur = DISTS[0];
+let prm = {};
+function initParams(d){prm={};d.params.forEach(p=>{prm[p.key]=p.def;});}
+
+// ── SVG Chart Renderer ────────────────────────────────────────────────────────
+const PAD = {top:18,right:20,bottom:38,left:52};
+
+function svgEl(tag,attrs){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+  return el;
+}
+
+function niceTicks(min,max,count=6){
+  const range=max-min;
+  const rough=range/count;
+  const mag=Math.pow(10,Math.floor(Math.log10(rough)));
+  const nice=[1,2,2.5,5,10].map(f=>f*mag);
+  const step=nice.find(s=>range/s<=count+1)||nice[nice.length-1];
+  const ticks=[];
+  const start=Math.ceil(min/step)*step;
+  for(let t=start;t<=max+step*0.01;t+=step){
+    ticks.push(parseFloat(t.toPrecision(8)));
+    if(ticks.length>count+2)break;
+  }
+  return ticks;
+}
+
+function drawPMFChart(svgId, xs, vals, color, isDiscrete, yLabel){
+  const svg=document.getElementById(svgId);
+  const W=svg.getBoundingClientRect().width||700;
+  const H=220;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.innerHTML='';
+
+  const cw=W-PAD.left-PAD.right;
+  const ch=H-PAD.top-PAD.bottom;
+
+  const dataMin=xs[0], dataMax=xs[xs.length-1];
+  const dataSpan=dataMax-dataMin||1;
+  const xPad=isDiscrete ? (xs.length>1?(xs[1]-xs[0])*0.6:0.6) : dataSpan*0.04;
+  const xMin=dataMin-xPad, xMax=dataMax+xPad;
+  const yMax=Math.max(...vals)*1.12||1;
+
+  function tx(x){return PAD.left+(x-xMin)/(xMax-xMin)*cw;}
+  function ty(y){return PAD.top+(1-y/yMax)*ch;}
+
+  // Grid & axes background
+  const bg=svgEl('rect',{x:PAD.left,y:PAD.top,width:cw,height:ch,fill:'none'});
+  svg.appendChild(bg);
+
+  // X ticks — use original data range for ticks, not padded range
+  const xTicks = isDiscrete
+    ? (xs.length<=20 ? xs : xs.filter((_,i)=>i%(Math.ceil(xs.length/12))===0))
+    : niceTicks(dataMin,dataMax,7);
+
+  xTicks.forEach(x=>{
+    const px=tx(x);
+    const gl=svgEl('line',{x1:px,y1:PAD.top,x2:px,y2:PAD.top+ch,stroke:'rgba(255,255,255,0.04)','stroke-width':1});
+    svg.appendChild(gl);
+    const tl=svgEl('line',{x1:px,y1:PAD.top+ch,x2:px,y2:PAD.top+ch+5,stroke:'#2a2a38','stroke-width':1});
+    svg.appendChild(tl);
+    const lab=svgEl('text',{x:px,y:PAD.top+ch+16,fill:'#8888aa','font-family':'JetBrains Mono,monospace','font-size':'9.5','text-anchor':'middle'});
+    lab.textContent=isDiscrete?x:(Math.abs(x)>=100?x.toFixed(0):x.toFixed(1));
+    svg.appendChild(lab);
+  });
+
+  // Y ticks
+  const yTicks=niceTicks(0,yMax,5);
+  yTicks.forEach(y=>{
+    const py=ty(y);
+    const gl=svgEl('line',{x1:PAD.left,y1:py,x2:PAD.left+cw,y2:py,stroke:'rgba(255,255,255,0.04)','stroke-width':1});
+    svg.appendChild(gl);
+    const lab=svgEl('text',{x:PAD.left-6,y:py+3.5,fill:'#8888aa','font-family':'JetBrains Mono,monospace','font-size':'9.5','text-anchor':'end'});
+    lab.textContent=y<0.001?y.toExponential(1):(y>=10?y.toFixed(1):y.toFixed(3));
+    svg.appendChild(lab);
+  });
+
+  // Axis lines
+  svg.appendChild(svgEl('line',{x1:PAD.left,y1:PAD.top+ch,x2:PAD.left+cw,y2:PAD.top+ch,stroke:'#2a2a38','stroke-width':1}));
+  svg.appendChild(svgEl('line',{x1:PAD.left,y1:PAD.top,x2:PAD.left,y2:PAD.top+ch,stroke:'#2a2a38','stroke-width':1}));
+
+  if(isDiscrete){
+    // Bars
+    const barW=Math.max(2,Math.min(cw/(xs.length+1)*0.65,28));
+    xs.forEach((x,i)=>{
+      const px=tx(x);
+      const h=Math.max(0,ty(0)-ty(vals[i]));
+      if(h<0.5)return;
+      const bar=svgEl('rect',{
+        x:px-barW/2, y:ty(vals[i]),
+        width:barW, height:h,
+        fill:color+'bb', stroke:color, 'stroke-width':'1', rx:'2'
+      });
+      svg.appendChild(bar);
+    });
+  } else {
+    // Filled area
+    let pathD=`M ${tx(xs[0])} ${ty(0)}`;
+    xs.forEach((x,i)=>{ pathD+=` L ${tx(x)} ${ty(vals[i])}`; });
+    pathD+=` L ${tx(xs[xs.length-1])} ${ty(0)} Z`;
+    svg.appendChild(svgEl('path',{d:pathD,fill:color+'22',stroke:'none'}));
+    // Line
+    let lineD=`M ${tx(xs[0])} ${ty(vals[0])}`;
+    xs.forEach((x,i)=>{ if(i>0)lineD+=` L ${tx(x)} ${ty(vals[i])}`; });
+    svg.appendChild(svgEl('path',{d:lineD,fill:'none',stroke:color,'stroke-width':'2'}));
+  }
+
+  // Y axis label
+  const ylEl=svgEl('text',{x:11,y:PAD.top+ch/2,fill:'#8888aa','font-family':'JetBrains Mono,monospace','font-size':'9.5','text-anchor':'middle',transform:`rotate(-90,11,${PAD.top+ch/2})`});
+  ylEl.textContent=yLabel;
+  svg.appendChild(ylEl);
+}
+
+function drawCDFChart(svgId, xs, cdfVals, color, isDiscrete){
+  const svg=document.getElementById(svgId);
+  const W=svg.getBoundingClientRect().width||700;
+  const H=220;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.innerHTML='';
+
+  const cw=W-PAD.left-PAD.right;
+  const ch=H-PAD.top-PAD.bottom;
+
+  const dataMin=xs[0], dataMax=xs[xs.length-1];
+  const dataSpan=dataMax-dataMin||1;
+  const xPad=isDiscrete ? (xs.length>1?(xs[1]-xs[0])*0.6:0.6) : dataSpan*0.04;
+  const xMin=dataMin-xPad, xMax=dataMax+xPad;
+
+  function tx(x){return PAD.left+(x-xMin)/(xMax-xMin)*cw;}
+  function ty(y){return PAD.top+(1-y)*ch;}
+
+  // Y ticks 0..1
+  [0,0.25,0.5,0.75,1].forEach(y=>{
+    const py=ty(y);
+    svg.appendChild(svgEl('line',{x1:PAD.left,y1:py,x2:PAD.left+cw,y2:py,stroke:y===0||y===1?'#2a2a38':'rgba(255,255,255,0.04)','stroke-width':1,'stroke-dasharray':y===0||y===1?'none':'4,3'}));
+    const lab=svgEl('text',{x:PAD.left-6,y:py+3.5,fill:'#8888aa','font-family':'JetBrains Mono,monospace','font-size':'9.5','text-anchor':'end'});
+    lab.textContent=y.toFixed(2);
+    svg.appendChild(lab);
+  });
+
+  // X ticks — use original data range for ticks, not padded range
+  const xTicks=isDiscrete
+    ?(xs.length<=20?xs:xs.filter((_,i)=>i%(Math.ceil(xs.length/12))===0))
+    :niceTicks(dataMin,dataMax,7);
+
+  xTicks.forEach(x=>{
+    const px=tx(x);
+    svg.appendChild(svgEl('line',{x1:px,y1:PAD.top,x2:px,y2:PAD.top+ch,stroke:'rgba(255,255,255,0.04)','stroke-width':1}));
+    svg.appendChild(svgEl('line',{x1:px,y1:PAD.top+ch,x2:px,y2:PAD.top+ch+5,stroke:'#2a2a38','stroke-width':1}));
+    const lab=svgEl('text',{x:px,y:PAD.top+ch+16,fill:'#8888aa','font-family':'JetBrains Mono,monospace','font-size':'9.5','text-anchor':'middle'});
+    lab.textContent=isDiscrete?x:(Math.abs(x)>=100?x.toFixed(0):x.toFixed(1));
+    svg.appendChild(lab);
+  });
+
+  // Axis lines
+  svg.appendChild(svgEl('line',{x1:PAD.left,y1:PAD.top+ch,x2:PAD.left+cw,y2:PAD.top+ch,stroke:'#2a2a38','stroke-width':1}));
+  svg.appendChild(svgEl('line',{x1:PAD.left,y1:PAD.top,x2:PAD.left,y2:PAD.top+ch,stroke:'#2a2a38','stroke-width':1}));
+
+  if(isDiscrete){
+    // Step function — correct CDF:
+    // horizontal segment at F(k) from x=k to x=k+1
+    // filled dot at right end (closed), open dot at left of next jump
+    const xStep=(xs.length>1?(xs[1]-xs[0]):1);
+
+    // Filled area under steps
+    xs.forEach((x,i)=>{
+      const y=cdfVals[i];
+      const x0=tx(x);
+      const x1=i<xs.length-1?tx(xs[i+1]):tx(xs[xs.length-1]+xStep);
+      const yPrev=i>0?cdfVals[i-1]:0;
+      // area rect for this step
+      svg.appendChild(svgEl('rect',{x:x0,y:ty(y),width:x1-x0,height:ty(0)-ty(y),fill:color+'18'}));
+    });
+
+    // Pre-first segment (F=0 to the left of xs[0])
+    {
+      const x0=Math.max(PAD.left,tx(xs[0]-xStep*1.5));
+      const x1=tx(xs[0]);
+      svg.appendChild(svgEl('line',{x1:x0,y1:ty(0),x2:x1,y2:ty(0),stroke:color,'stroke-width':'2.2'}));
+    }
+
+    xs.forEach((x,i)=>{
+      const y=cdfVals[i];
+      const yPrev=i>0?cdfVals[i-1]:0;
+      const px=tx(x);
+      const x1=i<xs.length-1?tx(xs[i+1]):tx(xs[xs.length-1]+xStep);
+
+      // Vertical jump line (if jump > 0)
+      if(Math.abs(y-yPrev)>0.001){
+        svg.appendChild(svgEl('line',{x1:px,y1:ty(yPrev),x2:px,y2:ty(y),stroke:color,'stroke-width':'1.5','stroke-dasharray':'2,2',opacity:'0.5'}));
+      }
+
+      // Horizontal step line
+      svg.appendChild(svgEl('line',{x1:px,y1:ty(y),x2:x1,y2:ty(y),stroke:color,'stroke-width':'2.2'}));
+
+      // Open circle at left (value before jump) — show only if there's a jump
+      if(Math.abs(y-yPrev)>0.001){
+        svg.appendChild(svgEl('circle',{cx:px,cy:ty(yPrev),r:'4',fill:'var(--surface)',stroke:color,'stroke-width':'1.8'}));
+      }
+      // Filled circle at right point
+      svg.appendChild(svgEl('circle',{cx:px,cy:ty(y),r:'4',fill:color,stroke:'none'}));
+    });
+
+    // Post-last segment
+    {
+      const lastX=xs[xs.length-1];
+      const x0=tx(lastX+xStep);
+      const x1=Math.min(PAD.left+cw,tx(lastX+xStep*1.5));
+      svg.appendChild(svgEl('line',{x1:tx(lastX),y1:ty(1),x2:x1,y2:ty(1),stroke:color,'stroke-width':'2.2'}));
+    }
+
+  } else {
+    // Continuous — filled + smooth line
+    let pathD=`M ${tx(xs[0])} ${ty(cdfVals[0])}`;
+    xs.forEach((x,i)=>{if(i>0)pathD+=` L ${tx(x)} ${ty(cdfVals[i])}`});
+    pathD+=` L ${tx(xs[xs.length-1])} ${ty(0)} L ${tx(xs[0])} ${ty(0)} Z`;
+    svg.appendChild(svgEl('path',{d:pathD,fill:color+'18',stroke:'none'}));
+
+    let lineD=`M ${tx(xs[0])} ${ty(cdfVals[0])}`;
+    xs.forEach((x,i)=>{if(i>0)lineD+=` L ${tx(x)} ${ty(cdfVals[i])}`});
+    svg.appendChild(svgEl('path',{d:lineD,fill:'none',stroke:color,'stroke-width':'2.2'}));
+  }
+
+  // Y label
+  const ylEl=svgEl('text',{x:11,y:PAD.top+ch/2,fill:'#8888aa','font-family':'JetBrains Mono,monospace','font-size':'9.5','text-anchor':'middle',transform:`rotate(-90,11,${PAD.top+ch/2})`});
+  ylEl.textContent='F(x)';
+  svg.appendChild(ylEl);
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function redrawCharts(){
+  const d=cur;
+  const xs=d.xs(prm);
+  const pmfVals=xs.map(x=>d.pmf(x,prm));
+  const cdfVals=xs.map(x=>d.cdf(x,prm));
+  const isD=d.type==='discrete';
+
+  document.getElementById('pmf-title').textContent=isD?'Pravděpodobnostní funkce  P(X = k)':'Hustota pravděpodobnosti  f(x)';
+  document.getElementById('pmf-subtitle').textContent=isD?'výška sloupce = pravděpodobnost dané hodnoty':'plocha pod křivkou = pravděpodobnost intervalu';
+  document.getElementById('cdf-subtitle').textContent=isD?'F(x) = P(X ≤ x)  — schodovitá, zprava uzavřená':'F(x) = P(X ≤ x)  — hladká neklesající křivka, F\'(x) = f(x)';
+
+  drawPMFChart('svg-pmf',xs,pmfVals,'#7c6af7',isD,isD?'P(X=k)':'f(x)');
+  drawCDFChart('svg-cdf',xs,cdfVals,'#f76a8f',isD);
+}
+
+function updateQuery(){
+  const d=cur, xEl=document.getElementById('query-x');
+  if(!xEl)return;
+  const x=parseFloat(xEl.value);
+  if(isNaN(x))return;
+  const xq=d.type==='discrete'?Math.round(x):x;
+  document.getElementById('qr-pmf').textContent=d.pmf(xq,prm).toFixed(6);
+  document.getElementById('qr-cdf').textContent=d.cdf(x,prm).toFixed(6);
+}
+
+function updateStats(){
+  const d=cur;
+  document.getElementById('ex-val').textContent=d.EX(prm);
+  document.getElementById('var-val').textContent=d.VarX(prm);
+}
+
+function updateParam(key,value){
+  const p=cur.params.find(p=>p.key===key);
+  prm[key]=p.step<1?parseFloat(value):parseInt(value);
+  document.getElementById('pval-'+key).textContent=prm[key];
+  updateStats();
+  redrawCharts();
+  updateQuery();
+}
+
+function renderPanel(){
+  const d=cur;
+  const isD=d.type==='discrete';
+  const qLabel=isD?'k =':'x =';
+  const xs=d.xs(prm);
+  const midX=isD?xs[Math.floor(xs.length/2)]:((xs[0]+xs[xs.length-1])/2).toFixed(2);
+
+  document.getElementById('panel-left').innerHTML=`
+    <div>
+      <div class="dist-name">${d.name}</div>
+      <div class="dist-notation">$${d.notation}$</div>
+      <div class="dist-intuition">${d.intuition}</div>
+    </div>
+    <div>
+      <div class="formula-block">
+        <div class="formula-label">${isD?'Pravděpodobnostní funkce':'Hustota pravděpodobnosti'}</div>
+        <div class="formula-math">${d.formulaPMF}</div>
+      </div>
+      <div class="formula-block">
+        <div class="formula-label">Distribuční funkce</div>
+        <div class="formula-math">${d.formulaCDF}</div>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Střední hodnota</div>
+        <div class="stat-value" id="ex-val">${d.EX(prm)}</div>
+        <div class="stat-formula">${d.EX_formula}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rozptyl</div>
+        <div class="stat-value" id="var-val">${d.VarX(prm)}</div>
+        <div class="stat-formula">${d.VarX_formula}</div>
+      </div>
+    </div>
+    <div class="params-section">
+      <div class="params-title">Parametry</div>
+      ${d.params.map(p=>`
+        <div class="param-row">
+          <div class="param-header">
+            <span class="param-name">$${p.label}$</span>
+            <span class="param-val" id="pval-${p.key}">${prm[p.key]}</span>
+          </div>
+          <div class="param-desc">${p.desc}</div>
+          <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${prm[p.key]}"
+            oninput="updateParam('${p.key}',this.value)">
+        </div>`).join('')}
+    </div>
+    <div class="query-section">
+      <div class="params-title">Hodnota v bodě</div>
+      <div class="query-row">
+        <span class="query-label">${qLabel}</span>
+        <input type="number" id="query-x" value="${midX}" step="${isD?1:0.01}" oninput="updateQuery()">
+      </div>
+      <div class="query-results">
+        <div class="query-result">
+          <div class="query-result-label">${isD?'P(X = k)':'f(x)'}</div>
+          <div class="query-result-val val-pmf" id="qr-pmf">—</div>
+        </div>
+        <div class="query-result">
+          <div class="query-result-label">F(x) = P(X≤x)</div>
+          <div class="query-result-val val-cdf" id="qr-cdf">—</div>
+        </div>
+      </div>
+    </div>`;
+
+  // Typeset MathJax in panel
+  if(window.MathJax && MathJax.typesetPromise){
+    MathJax.typesetPromise([document.getElementById('panel-left')]).catch(()=>{});
+  }
+  updateQuery();
+}
+
+function renderTabs(){
+  document.getElementById('tabs').innerHTML=DISTS.map(d=>`
+    <div class="tab${d.id===cur.id?' active':''}" onclick="selectDist('${d.id}')">
+      ${d.name}<span class="tab-type">${d.type==='discrete'?'disk.':'spoj.'}</span>
+    </div>`).join('');
+}
+
+function selectDist(id){
+  cur=DISTS.find(d=>d.id===id);
+  initParams(cur);
+  renderTabs();
+  renderPanel();
+  setTimeout(redrawCharts,30);
+}
+
+// ── Resizable divider ─────────────────────────────────────────────────────────
+(function(){
+  const divider = document.getElementById('divider');
+  const left    = document.getElementById('panel-left');
+  const main    = document.querySelector('.main');
+  let dragging  = false, startX = 0, startW = 0;
+
+  function onMove(clientX){
+    if(!dragging) return;
+    const dx    = clientX - startX;
+    const mainW = main.getBoundingClientRect().width;
+    const newW  = Math.max(180, Math.min(startW + dx, mainW * 0.65));
+    left.style.width = newW + 'px';
+    // Redraw charts since right panel width changed
+    clearTimeout(onMove._t);
+    onMove._t = setTimeout(redrawCharts, 16);
+  }
+
+  divider.addEventListener('mousedown', e => {
+    dragging = true;
+    startX   = e.clientX;
+    startW   = left.getBoundingClientRect().width;
+    divider.classList.add('dragging');
+    document.body.style.cursor    = 'col-resize';
+    document.body.style.userSelect = 'none';
+    e.preventDefault();
+  });
+
+  divider.addEventListener('touchstart', e => {
+    dragging = true;
+    startX   = e.touches[0].clientX;
+    startW   = left.getBoundingClientRect().width;
+    divider.classList.add('dragging');
+    e.preventDefault();
+  }, {passive: false});
+
+  window.addEventListener('mousemove',  e => onMove(e.clientX));
+  window.addEventListener('touchmove',  e => onMove(e.touches[0].clientX), {passive: true});
+
+  window.addEventListener('mouseup', () => {
+    if(!dragging) return;
+    dragging = false;
+    divider.classList.remove('dragging');
+    document.body.style.cursor     = '';
+    document.body.style.userSelect = '';
+    redrawCharts();
+  });
+
+  window.addEventListener('touchend', () => {
+    if(!dragging) return;
+    dragging = false;
+    divider.classList.remove('dragging');
+    redrawCharts();
+  });
+})();
+initParams(cur);
+renderTabs();
+renderPanel();
+
+// Wait for fonts + layout before drawing SVG
+window.addEventListener('load',()=>{ setTimeout(redrawCharts,80); });
+window.addEventListener('resize',()=>{ redrawCharts(); });
+</script>
+</body>
+</html>
