@@ -1,0 +1,1 @@
+# MUNI-inf-otazky-na-statnice
